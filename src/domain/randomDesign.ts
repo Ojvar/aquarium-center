@@ -28,9 +28,38 @@ export function generateRandomDesign(products: readonly CatalogItem[], rand: () 
   };
   const span = (from: number, to: number): number => from + (to - from) * rand();
 
+  // Solid items (rocks, decorations, equipment) get a footprint so they never overlap.
+  const solids: Array<{ x: number; z: number; r: number }> = [];
+  const footprint = (p: CatalogItem, scale: number): number => (Math.hypot(p.defaultSize.x, p.defaultSize.z) * scale) / 2;
+  const fits = (x: number, z: number, r: number): boolean => solids.every((s) => Math.hypot(s.x - x, s.z - z) >= s.r + r + 1);
+  const placeSolid = (p: CatalogItem, xr: [number, number], zr: [number, number], scale = 1): void => {
+    const r = footprint(p, scale);
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const x = span(xr[0], xr[1]);
+      const z = span(zr[0], zr[1]);
+      if (fits(x, z, r)) {
+        solids.push({ x, z, r });
+        add(p, x, z, 0, scale);
+        return;
+      }
+    }
+  };
+  const reserve = (p: CatalogItem, x: number, z: number): void => {
+    solids.push({ x, z, r: footprint(p, 1) });
+    add(p, x, z);
+  };
+
+  const eq = (id: string): CatalogItem | undefined => products.find((p) => p.id === id && p.enabled);
+  const filter = eq('eq-filter');
+  if (filter) reserve(filter, 40, -15);
+  const heater = eq('eq-heater');
+  if (heater) reserve(heater, -40, -16);
+  const light = eq('eq-led-light');
+  if (light) add(light, 0, 0);
+
   const rocks = of('rock');
   for (let i = 0, n = 2 + Math.floor(rand() * 2); i < n && rocks.length; i++)
-    add(pick(rocks, rand), span(-30, 30), span(-10, 4), 0, 0.8 + rand() * 0.6);
+    placeSolid(pick(rocks, rand), [-30, 30], [-10, 4], 0.8 + rand() * 0.6);
 
   const greens = salt ? of('coral') : of('plant');
   for (let i = 0, n = 4 + Math.floor(rand() * 4); i < n && greens.length; i++) {
@@ -39,7 +68,7 @@ export function generateRandomDesign(products: readonly CatalogItem[], rand: () 
   }
 
   const decor = of('decoration');
-  if (decor.length && rand() < 0.5) add(pick(decor, rand), span(-25, 25), span(-6, 6));
+  if (decor.length && rand() < 0.5) placeSolid(pick(decor, rand), [-25, 25], [-6, 6]);
 
   const fish = of('fish').filter((p) => !p.tags.includes('solo'));
   const species = Array.from({ length: 1 + Math.floor(rand() * 2) }, () => (fish.length ? pick(fish, rand) : null)).filter(
@@ -49,14 +78,6 @@ export function generateRandomDesign(products: readonly CatalogItem[], rand: () 
     const school = sp.tags.includes('schooling') ? 5 : 2;
     for (let i = 0; i < school; i++) add(sp, span(-30, 30), span(-8, 8), span(14, 26));
   }
-
-  const eq = (id: string): CatalogItem | undefined => products.find((p) => p.id === id && p.enabled);
-  const filter = eq('eq-filter');
-  if (filter) add(filter, 40, -15);
-  const heater = eq('eq-heater');
-  if (heater) add(heater, -40, -16);
-  const light = eq('eq-led-light');
-  if (light) add(light, 0, 0);
 
   return {
     items,

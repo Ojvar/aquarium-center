@@ -160,3 +160,25 @@ describe('validation', () => {
     });
   });
 });
+
+describe('random design generator', () => {
+  it('places solid items (rocks, decor, equipment) without overlapping footprints', async () => {
+    const { generateRandomDesign } = await import('@/domain/randomDesign');
+    const solid = new Set(['rock', 'decoration', 'equipment']);
+    for (let seed = 1; seed <= 40; seed++) {
+      let s = seed;
+      const rand = (): number => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+      const design = generateRandomDesign(SEED_CATALOG, rand);
+      const placed = design.items
+        .map((it) => ({ it, p: SEED_CATALOG.find((p) => p.id === it.catalogId)! }))
+        .filter(({ p }) => solid.has(p.category) && p.placement === 'substrate')
+        .map(({ it, p }) => ({ x: it.position.x, z: it.position.z, r: (Math.hypot(p.defaultSize.x, p.defaultSize.z) * it.scale.x) / 2 }));
+      for (let i = 0; i < placed.length; i++)
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i]!;
+          const b = placed[j]!;
+          expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(a.r + b.r);
+        }
+    }
+  });
+});
