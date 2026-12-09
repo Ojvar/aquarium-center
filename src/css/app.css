@@ -1,0 +1,54 @@
+/* Global styles — dark aquatic theme */
+html,
+body,
+#q-app {
+  height: 100%;
+}
+
+body {
+  background: #07111c;
+  overscroll-behavior: none;
+}
+
+.app-header {
+  background: linear-gradient(90deg, rgba(7, 17, 28, 0.96), rgba(13, 37, 63, 0.96));
+  border-bottom: 1px solid rgba(99, 230, 190, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.glass-panel {
+  background: rgba(13, 27, 42, 0.82);
+  border: 1px solid rgba(144, 224, 239, 0.12);
+  backdrop-filter: blur(10px);
+  border-radius: 14px;
+}
+
+.panel-drawer {
+  background: #0b1724 !important;
+}
+
+.section-title {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8fb3c9;
+  font-weight: 600;
+}
+
+.text-muted {
+  color: #8fb3c9;
+}
+
+.price-tag {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(144, 224, 239, 0.25);
+  border-radius: 3px;
+}
