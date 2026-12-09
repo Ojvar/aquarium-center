@@ -63,7 +63,7 @@
                 <template #append><input v-model="form.color" type="color" class="swatch" :aria-label="t('admin.products.color')" /></template>
               </q-input>
               <q-input v-model="accent" class="col-6 col-sm-4" outlined :label="t('admin.products.accent')" :rules="[(v: string) => !v || HEX.test(v) || t('validation.color')]">
-                <template #append><input v-model="accent" type="color" class="swatch" :aria-label="t('admin.products.accent')" /></template>
+                <template #append><input :value="accent || form.color" type="color" class="swatch" @input="accent = ($event.target as HTMLInputElement).value" :aria-label="t('admin.products.accent')" /></template>
               </q-input>
               <q-input v-model="form.modelUrl" class="col-12 col-sm-4" outlined :label="t('admin.products.modelUrl')" placeholder="models/rock.glb" :error="!!errors.modelUrl" :error-message="errors.modelUrl" />
               <q-input v-for="axis in (['x', 'y', 'z'] as const)" :key="axis" v-model.number="form.defaultSize[axis]" class="col-4" outlined type="number" min="1" max="300" suffix="cm" :label="t('admin.products.size.' + axis)" :rules="[(v: number) => (v > 0 && v <= 300) || t('validation.range')]" />

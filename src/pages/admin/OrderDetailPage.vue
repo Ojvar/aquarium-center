@@ -69,7 +69,7 @@
               <div>{{ n.text }}</div>
               <div class="text-caption text-muted">{{ n.byName }} · {{ formatDate(n.at) }}</div>
             </div>
-            <q-form greedy class="q-mt-sm" @submit="addNote">
+            <q-form ref="noteForm" greedy class="q-mt-sm" @submit="addNote">
               <q-input v-model="noteText" outlined dense autogrow type="textarea" maxlength="500" :label="t('admin.orders.addNote')" :rules="[rule(isRequired)]" lazy-rules data-test="note-input" />
               <div class="row justify-end"><q-btn type="submit" flat no-caps color="primary" icon="note_add" :label="t('admin.orders.saveNote')" data-test="note-save" /></div>
             </q-form>
@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import type { QForm } from 'quasar';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Order, OrderStatus } from '@/types';
@@ -108,6 +109,7 @@ const error = ref(false);
 const busy = ref<OrderStatus | null>(null);
 const statusNote = ref('');
 const noteText = ref('');
+const noteForm = ref<QForm | null>(null);
 
 const next = computed(() => (order.value ? TRANSITIONS[order.value.status] : []));
 
@@ -141,6 +143,7 @@ async function addNote(): Promise<void> {
   try {
     order.value = await api.orders.addNote(props.id, noteText.value.trim());
     noteText.value = '';
+    noteForm.value?.resetValidation();
   } catch (e) {
     fail(e);
   }

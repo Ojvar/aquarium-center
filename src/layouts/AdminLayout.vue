@@ -82,8 +82,8 @@ watch(() => route.fullPath, refreshPending);
   color: var(--aq-text);
   border-bottom: 1px solid var(--aq-border);
 }
-.admin-drawer {
-  background: linear-gradient(180deg, #0b2545, #081a33) !important;
+.admin-layout :deep(.q-drawer) {
+  background: linear-gradient(180deg, #0b2545, #081a33);
   color: #c9d8e6;
 }
 .section-label {
