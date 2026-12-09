@@ -128,11 +128,12 @@ onMounted(() => void catalog.ensureThumbnails());
 
 <style scoped>
 .search {
-  min-width: 200px;
-  flex: 1;
+  min-width: 0;
+  flex: 1 1 200px;
 }
 .sort {
-  min-width: 170px;
+  flex: 0 1 170px;
+  min-width: 120px;
 }
 .sticky {
   position: sticky;

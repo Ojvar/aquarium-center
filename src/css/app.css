@@ -77,6 +77,8 @@ a {
   max-width: 1240px;
   margin: 0 auto;
   padding: 24px 16px 48px;
+  /* Quasar column gutters use negative margins larger than the mobile padding. */
+  overflow-x: clip;
 }
 
 @media (min-width: 1024px) {
@@ -211,4 +213,10 @@ body.body--dark .section-title {
 
 .q-card {
   border-radius: var(--aq-radius);
+}
+
+/* Mirror directional icons (arrows, chevrons) in right-to-left languages. */
+[dir='rtl'] .flip-rtl .q-icon,
+[dir='rtl'] .q-icon.flip-rtl {
+  transform: scaleX(-1);
 }

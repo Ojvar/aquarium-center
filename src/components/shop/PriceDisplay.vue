@@ -1,5 +1,5 @@
 <template>
-  <div class="price-display tabular" :class="size">
+  <div class="price-display tabular" :class="'size-' + size">
     <span class="now">{{ formatPrice(now) }}</span>
     <span v-if="discount > 0" class="was">{{ formatPrice(price) }}</span>
     <q-badge v-if="discount > 0 && showBadge" color="negative" class="q-ml-xs" :label="'−' + formatPercent(discount)" />
@@ -38,13 +38,13 @@ body.body--dark .now {
   color: var(--aq-muted);
   font-size: 0.85em;
 }
-.sm .now {
+.size-sm .now {
   font-size: 0.95rem;
 }
-.md .now {
+.size-md .now {
   font-size: 1.1rem;
 }
-.lg .now {
+.size-lg .now {
   font-size: 1.7rem;
 }
 </style>

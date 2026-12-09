@@ -42,7 +42,7 @@
             </q-item>
           </q-list>
         </q-btn-dropdown>
-        <q-btn flat dense round icon="shopping_bag" :to="{ name: 'cart' }" :aria-label="t('cart.title')">
+        <q-btn v-if="$q.screen.gt.xs" flat dense round icon="shopping_bag" :to="{ name: 'cart' }" :aria-label="t('cart.title')">
           <q-badge v-if="cart.count" floating color="primary" text-color="dark" rounded>{{ formatNumber(cart.count) }}</q-badge>
         </q-btn>
         <q-btn
