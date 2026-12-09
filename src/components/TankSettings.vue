@@ -1,7 +1,7 @@
 <template>
   <div class="tank-settings">
     <!-- Size -->
-    <div class="section-title q-mb-sm">Tank size</div>
+    <div class="section-title q-mb-sm">{{ t('builder.tank.size') }}</div>
     <div class="row q-gutter-xs q-mb-sm">
       <q-chip
         v-for="p in catalog.tankPresets"
@@ -13,11 +13,11 @@
         :text-color="design.tank.presetId === p.id ? 'dark' : undefined"
         @click="design.applyTankPreset(p.id)"
       >
-        {{ p.name }}
+        {{ t('presets.tank.' + p.id) }}
       </q-chip>
     </div>
     <div v-for="d in dims" :key="d.key" class="row items-center no-wrap q-gutter-x-sm">
-      <span class="dim-label">{{ d.label }}</span>
+      <span class="dim-label">{{ t(d.label) }}</span>
       <q-slider
         class="col"
         :model-value="design.tank[d.key]"
@@ -27,15 +27,32 @@
         color="primary"
         @update:model-value="(v) => v !== null && design.setTankDimension(d.key, v)"
       />
-      <span class="value">{{ design.tank[d.key] }} cm</span>
+      <span class="value">{{ formatNumber(design.tank[d.key]) }} cm</span>
     </div>
     <div class="row justify-between text-caption text-muted q-mt-xs">
-      <span>{{ design.litres }} litres</span>
-      <span>Tank & substrate {{ formatPrice(tankCost) }}</span>
+      <span>{{ t('builder.tank.litres', { n: formatNumber(design.litres) }) }}</span>
+      <span>{{ t('builder.tank.cost', { amount: formatPrice(tankCost) }) }}</span>
+    </div>
+
+    <!-- Style -->
+    <div class="section-title q-mt-lg q-mb-sm">{{ t('builder.tank.style') }}</div>
+    <div class="styles">
+      <button
+        v-for="st in TANK_STYLES"
+        :key="st.id"
+        type="button"
+        class="style-card"
+        :class="{ active: design.tank.style === st.id }"
+        :data-test="'style-' + st.id"
+        @click="design.setTank({ style: st.id })"
+      >
+        <span class="style-preview" :style="{ background: st.cabinet, borderTopColor: st.trim ?? '#dfe7ee' }" />
+        <span class="text-caption">{{ t('tankStyles.' + st.id) }}</span>
+      </button>
     </div>
 
     <!-- Substrate -->
-    <div class="section-title q-mt-lg q-mb-sm">Substrate</div>
+    <div class="section-title q-mt-lg q-mb-sm">{{ t('builder.tank.substrate') }}</div>
     <div class="row q-gutter-sm">
       <button
         v-for="s in SUBSTRATES"
@@ -43,18 +60,18 @@
         type="button"
         class="substrate"
         :class="{ active: design.tank.substrate === s.id }"
-        :aria-label="s.label"
+        :aria-label="t('substrates.' + s.id)"
         @click="design.setTank({ substrate: s.id })"
       >
         <span class="dot" :style="{ background: s.color }" />
-        <span class="text-caption">{{ s.label }}</span>
+        <span class="text-caption">{{ t('substrates.' + s.id) }}</span>
       </button>
     </div>
     <div
       v-if="design.tank.substrate !== 'none'"
       class="row items-center no-wrap q-gutter-x-sm q-mt-sm"
     >
-      <span class="dim-label">Depth</span>
+      <span class="dim-label">{{ t('builder.tank.depth') }}</span>
       <q-slider
         class="col"
         :model-value="design.tank.substrateDepth"
@@ -64,11 +81,11 @@
         color="primary"
         @update:model-value="(v) => v !== null && design.setTank({ substrateDepth: v })"
       />
-      <span class="value">{{ design.tank.substrateDepth }} cm</span>
+      <span class="value">{{ formatNumber(design.tank.substrateDepth) }} cm</span>
     </div>
 
     <!-- Background -->
-    <div class="section-title q-mt-lg q-mb-sm">Background</div>
+    <div class="section-title q-mt-lg q-mb-sm">{{ t('builder.tank.background') }}</div>
     <div class="row q-gutter-sm items-center">
       <button
         v-for="b in BACKGROUND_PRESETS"
@@ -77,29 +94,29 @@
         class="bg-swatch"
         :class="{ active: design.background.presetId === b.id }"
         :style="bgStyle(b)"
-        :aria-label="b.name"
+        :aria-label="t('presets.background.' + b.id)"
         @click="design.applyBackgroundPreset(b.id)"
       >
         <q-icon v-if="!b.enabled" name="block" size="16px" color="grey-7" />
-        <q-tooltip>{{ b.name }}</q-tooltip>
+        <q-tooltip>{{ t('presets.background.' + b.id) }}</q-tooltip>
       </button>
     </div>
     <div class="row items-center q-gutter-sm q-mt-sm">
-      <span class="text-caption text-muted">Custom</span>
+      <span class="text-caption text-muted">{{ t('builder.tank.custom') }}</span>
       <ColorSwatch
         :model-value="design.background.topColor"
-        label="Top colour"
+        :label="t('builder.tank.topColor')"
         @update:model-value="(c) => design.setBackground({ topColor: c })"
       />
       <ColorSwatch
         :model-value="design.background.bottomColor"
-        label="Bottom colour"
+        :label="t('builder.tank.bottomColor')"
         @update:model-value="(c) => design.setBackground({ bottomColor: c })"
       />
     </div>
 
     <!-- Lighting -->
-    <div class="section-title q-mt-lg q-mb-sm">Lighting</div>
+    <div class="section-title q-mt-lg q-mb-sm">{{ t('builder.tank.lighting') }}</div>
     <div class="row q-gutter-xs">
       <q-btn
         v-for="l in LIGHTING_PRESETS"
@@ -113,13 +130,13 @@
         :color="design.lighting.presetId === l.id ? 'primary' : 'grey-5'"
         :text-color="design.lighting.presetId === l.id ? 'dark' : undefined"
         :icon="l.icon"
-        :label="l.name"
+        :label="t('presets.lighting.' + l.id)"
         class="q-px-sm"
         @click="design.applyLightingPreset(l.id)"
       />
     </div>
     <div class="row items-center no-wrap q-gutter-x-sm q-mt-sm">
-      <span class="dim-label">Light</span>
+      <span class="dim-label">{{ t('builder.tank.light') }}</span>
       <q-slider
         class="col"
         :model-value="design.lighting.intensity"
@@ -131,12 +148,12 @@
       />
       <ColorSwatch
         :model-value="design.lighting.color"
-        label="Light colour"
+        :label="t('builder.tank.lightColor')"
         @update:model-value="(c) => design.setLighting({ color: c })"
       />
     </div>
     <div class="row items-center no-wrap q-gutter-x-sm">
-      <span class="dim-label">Ambient</span>
+      <span class="dim-label">{{ t('builder.tank.ambient') }}</span>
       <q-slider
         class="col"
         :model-value="design.lighting.ambient"
@@ -146,9 +163,43 @@
         color="primary"
         @update:model-value="(v) => v !== null && design.setLighting({ ambient: v })"
       />
+    </div>
+
+    <!-- Water -->
+    <div class="section-title q-mt-lg q-mb-sm">{{ t('builder.tank.water') }}</div>
+    <div class="row q-gutter-xs">
+      <q-btn
+        v-for="w in WATER_PRESETS"
+        :key="w.id"
+        dense
+        no-caps
+        rounded
+        size="sm"
+        :unelevated="design.lighting.waterPresetId === w.id"
+        :outline="design.lighting.waterPresetId !== w.id"
+        :color="design.lighting.waterPresetId === w.id ? 'primary' : 'grey-5'"
+        :text-color="design.lighting.waterPresetId === w.id ? 'dark' : undefined"
+        :icon="w.icon"
+        :label="t('presets.water.' + w.id)"
+        class="q-px-sm"
+        :data-test="'water-' + w.id"
+        @click="design.applyWaterPreset(w.id)"
+      />
+    </div>
+    <div class="row items-center no-wrap q-gutter-x-sm q-mt-sm">
+      <span class="dim-label">{{ t('builder.tank.clarity') }}</span>
+      <q-slider
+        class="col"
+        :model-value="design.lighting.waterOpacity"
+        :min="0.03"
+        :max="0.4"
+        :step="0.01"
+        color="primary"
+        @update:model-value="(v) => v !== null && design.setLighting({ waterOpacity: v })"
+      />
       <ColorSwatch
         :model-value="design.lighting.waterColor"
-        label="Water tint"
+        :label="t('builder.tank.waterTint')"
         @update:model-value="(c) => design.setLighting({ waterColor: c })"
       />
     </div>
@@ -157,15 +208,17 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { TankConfig } from '@/types';
 import type { BackgroundPreset } from '@/data/presets';
 import ColorSwatch from './ColorSwatch.vue';
 import { useDesignStore } from '@/stores/design';
 import { useCatalogStore } from '@/stores/catalog';
-import { BACKGROUND_PRESETS, LIGHTING_PRESETS, SUBSTRATES } from '@/data/presets';
+import { BACKGROUND_PRESETS, LIGHTING_PRESETS, SUBSTRATES, TANK_STYLES, WATER_PRESETS } from '@/data/presets';
 import { tankPrice } from '@/utils/tank';
-import { formatPrice } from '@/utils/format';
+import { formatNumber, formatPrice } from '@/utils/format';
 
+const { t } = useI18n();
 const design = useDesignStore();
 const catalog = useCatalogStore();
 
@@ -175,9 +228,9 @@ const dims: Array<{
   min: number;
   max: number;
 }> = [
-  { key: 'width', label: 'Width', min: 30, max: 200 },
-  { key: 'height', label: 'Height', min: 25, max: 80 },
-  { key: 'depth', label: 'Depth', min: 25, max: 80 },
+  { key: 'width', label: 'builder.tank.width', min: 30, max: 200 },
+  { key: 'height', label: 'builder.tank.height', min: 25, max: 80 },
+  { key: 'depth', label: 'builder.tank.depthDim', min: 25, max: 80 },
 ];
 
 const tankCost = computed(() => tankPrice(design.tank));
@@ -221,6 +274,33 @@ function bgStyle(b: BackgroundPreset): Record<string, string> {
   height: 20px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.styles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.style-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 10px;
+  border: 1px solid rgba(144, 224, 239, 0.18);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.style-card.active {
+  border-color: #22b8cf;
+  background: rgba(34, 184, 207, 0.12);
+}
+.style-preview {
+  width: 34px;
+  height: 22px;
+  border-radius: 3px;
+  border-top: 4px solid;
 }
 .bg-swatch {
   width: 36px;

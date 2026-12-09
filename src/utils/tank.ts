@@ -1,6 +1,7 @@
-import type { CatalogItem, Vec3 } from '@/types';
-import type { PlacedItem, TankConfig } from '@/types';
+import type { CatalogItem, PlacedItem, TankConfig, Vec3 } from '@/types';
 import { clamp } from './format';
+
+export { tankLitres, tankPrice } from '@/domain/pricing';
 
 /** Glass thickness in cm used for interior bounds. */
 export const GLASS = 0.8;
@@ -25,46 +26,16 @@ export function boundsFor(tank: TankConfig, placement: CatalogItem['placement'])
   const hx = tank.width / 2 - GLASS;
   const hz = tank.depth / 2 - GLASS;
   if (placement === 'top') {
-    return {
-      min: { x: -hx, y: tank.height, z: -hz },
-      max: { x: hx, y: tank.height + 30, z: hz },
-    };
+    return { min: { x: -hx, y: tank.height, z: -hz }, max: { x: hx, y: tank.height + 30, z: hz } };
   }
-  return {
-    min: { x: -hx, y: substrateTop(tank), z: -hz },
-    max: { x: hx, y: waterTop(tank), z: hz },
-  };
-}
-
-/** Volume in litres (outer dimensions). */
-export function tankLitres(tank: Pick<TankConfig, 'width' | 'height' | 'depth'>): number {
-  return (tank.width * tank.height * tank.depth) / 1000;
-}
-
-/** Tank price: base + glass volume + substrate. */
-export function tankPrice(tank: TankConfig): number {
-  const litres = tankLitres(tank);
-  const glass = 35 + litres * 0.85;
-  const substrateLitres =
-    tank.substrate === 'none' ? 0 : (tank.width * tank.depth * tank.substrateDepth) / 1000;
-  const substrateRate: Record<TankConfig['substrate'], number> = {
-    none: 0,
-    sand: 1.2,
-    gravel: 1.5,
-    'black-sand': 2,
-  };
-  return Math.round((glass + substrateLitres * substrateRate[tank.substrate]) * 100) / 100;
+  return { min: { x: -hx, y: substrateTop(tank), z: -hz }, max: { x: hx, y: waterTop(tank), z: hz } };
 }
 
 /**
  * Approximate (rotation-agnostic) clamp used by the store, e.g. after the tank is resized.
  * The 3D engine performs an exact bounding-box clamp while dragging.
  */
-export function clampItemToTank(
-  item: PlacedItem,
-  catalog: CatalogItem,
-  tank: TankConfig,
-): PlacedItem {
+export function clampItemToTank(item: PlacedItem, catalog: CatalogItem, tank: TankConfig): PlacedItem {
   const b = boundsFor(tank, catalog.placement);
   const maxW = b.max.x - b.min.x;
   const maxD = b.max.z - b.min.z;
@@ -83,7 +54,6 @@ export function clampItemToTank(
     y: catalog.placement === 'top' ? b.min.y : clamp(item.position.y, b.min.y, b.max.y - h),
     z: clamp(item.position.z, b.min.z + half, b.max.z - half),
   };
-  // If the item is wider than the tank in one axis, centre it.
   if (b.min.x + half > b.max.x - half) position.x = 0;
   if (b.min.z + half > b.max.z - half) position.z = 0;
   return { ...item, position, scale };

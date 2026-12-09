@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type {
   AquariumDesign,
   BackgroundConfig,
@@ -17,8 +17,14 @@ import {
   DEFAULT_LIGHTING,
   DEFAULT_TANK,
   LIGHTING_PRESETS,
+  WATER_PRESETS,
 } from '@/data/presets';
-import { LAYOUT_TEMPLATES } from '@/data/templates';
+import { THEMES } from '@/data/themes';
+import { History } from '@/domain/history';
+import { generateRandomDesign } from '@/domain/randomDesign';
+import { placeThemeItems } from '@/domain/themeDesign';
+import { essentialsCost, recommendProducts } from '@/domain/recommendations';
+import { t } from '@/i18n';
 import { computePriceLines, sumLines, tankLabel as tankLabelOf } from '@/utils/pricing';
 import { createId } from '@/utils/id';
 import { boundsFor, clampItemToTank, tankLitres } from '@/utils/tank';
@@ -31,7 +37,7 @@ function blankDesign(): AquariumDesign {
   const now = new Date().toISOString();
   return {
     id: createId('d_'),
-    name: 'Untitled aquarium',
+    name: t('builder.untitled'),
     createdAt: now,
     updatedAt: now,
     tank: { ...DEFAULT_TANK },
@@ -62,6 +68,71 @@ export const useDesignStore = defineStore('design', () => {
   const snap = ref(false);
   const animate = ref(true);
   let spawnCounter = 0;
+  /** Ids of solid items that intersect (reported by the 3D engine). */
+  const overlapIds = ref<string[]>([]);
+  /** Owner of the loaded design when it came from someone else (gallery remix). */
+  const sourceTitle = ref<string | null>(null);
+
+  // ── Undo / redo ─────────────────────────────────────────
+  const history = new History<string>(80);
+  const canUndo = ref(false);
+  const canRedo = ref(false);
+  let restoring = false;
+  let historyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function snapshot(): string {
+    return JSON.stringify({ tank: tank.value, background: background.value, lighting: lighting.value, items: items.value });
+  }
+
+  function syncHistoryFlags(): void {
+    canUndo.value = history.canUndo;
+    canRedo.value = history.canRedo;
+  }
+
+  function resetHistory(): void {
+    clearTimeout(historyTimer);
+    history.reset(snapshot());
+    syncHistoryFlags();
+  }
+
+  function commitHistory(): void {
+    clearTimeout(historyTimer);
+    if (history.push(snapshot())) syncHistoryFlags();
+  }
+
+  function restore(state: string | null): void {
+    if (state === null) return;
+    const parsed = JSON.parse(state) as Pick<AquariumDesign, 'tank' | 'background' | 'lighting' | 'items'>;
+    restoring = true;
+    tank.value = parsed.tank;
+    background.value = parsed.background;
+    lighting.value = parsed.lighting;
+    items.value = parsed.items;
+    if (selectedId.value && !parsed.items.some((i) => i.id === selectedId.value)) selectedId.value = null;
+    syncHistoryFlags();
+  }
+
+  function undo(): void {
+    commitHistory();
+    restore(history.undo());
+  }
+
+  function redo(): void {
+    restore(history.redo());
+  }
+
+  watch(
+    [tank, background, lighting, items],
+    () => {
+      if (restoring) {
+        restoring = false;
+        return;
+      }
+      clearTimeout(historyTimer);
+      historyTimer = setTimeout(commitHistory, 350);
+    },
+    { deep: true, flush: 'sync' },
+  );
 
   // ── Getters ─────────────────────────────────────────────
   const selectedItem = computed(() => items.value.find((i) => i.id === selectedId.value) ?? null);
@@ -81,6 +152,10 @@ export const useDesignStore = defineStore('design', () => {
   );
 
   const total = computed(() => sumLines(priceLines.value));
+
+  const recommendations = computed(() => recommendProducts({ items: items.value }, (cid) => catalog.get(cid)));
+  /** Design total + essential equipment/consumables that are not in the design yet. */
+  const setupCost = computed(() => total.value + essentialsCost(recommendations.value));
 
   // ── Helpers ─────────────────────────────────────────────
   function clampAll(): void {
@@ -237,42 +312,50 @@ export const useDesignStore = defineStore('design', () => {
     const p = LIGHTING_PRESETS.find((x) => x.id === presetId);
     if (!p) return;
     lighting.value = {
+      ...lighting.value,
       presetId: p.id,
       color: p.color,
       intensity: p.intensity,
       ambient: p.ambient,
-      waterColor: p.waterColor,
     };
   }
 
+  function applyWaterPreset(presetId: string): void {
+    const p = WATER_PRESETS.find((x) => x.id === presetId);
+    if (!p) return;
+    lighting.value = { ...lighting.value, waterPresetId: p.id, waterColor: p.color, waterOpacity: p.opacity };
+  }
+
   function setLighting(patch: Partial<LightingConfig>): void {
-    lighting.value = { ...lighting.value, presetId: null, ...patch };
+    const touchesWater = 'waterColor' in patch || 'waterOpacity' in patch;
+    lighting.value = {
+      ...lighting.value,
+      ...(touchesWater ? { waterPresetId: null } : { presetId: null }),
+      ...patch,
+    };
   }
 
   // ── Layout ──────────────────────────────────────────────
-  function applyTemplate(templateId: string): void {
-    const tpl = LAYOUT_TEMPLATES.find((t) => t.id === templateId);
-    if (!tpl) return;
-    const floor = boundsFor(tank.value, 'substrate').min.y;
-    const next: PlacedItem[] = [];
-    for (const entry of tpl.items) {
-      const c = catalog.get(entry.catalogId);
-      if (!c) continue;
-      // Template coordinates are authored for a 90 cm tank; scale x/z to fit.
-      const sx = tank.value.width / 90;
-      const sz = tank.value.depth / 40;
-      const item: PlacedItem = {
-        ...deepClone(entry),
-        id: createId('i_'),
-        position: {
-          x: entry.position.x * sx,
-          y: c.placement === 'substrate' ? floor + entry.position.y : entry.position.y,
-          z: entry.position.z * sz,
-        },
-      };
-      next.push(clampItemToTank(item, c, tank.value));
-    }
-    items.value = next;
+  /** One-click theme: tank style, environment and a curated layout. */
+  function applyTheme(themeId: string): void {
+    const theme = THEMES.find((x) => x.id === themeId);
+    if (!theme) return;
+    tank.value = { ...tank.value, ...theme.tank };
+    applyBackgroundPreset(theme.backgroundPresetId);
+    applyLightingPreset(theme.lightingPresetId);
+    applyWaterPreset(theme.waterPresetId);
+    items.value = placeThemeItems(theme.items, tank.value, (cid) => catalog.get(cid));
+    selectedId.value = null;
+  }
+
+  /** Random but compatible layout (fresh planted or reef). */
+  function randomize(rand: () => number = Math.random): void {
+    const r = generateRandomDesign(catalog.buildable, rand);
+    tank.value = { ...tank.value, style: r.style, substrate: r.substrate };
+    applyBackgroundPreset(r.backgroundPresetId);
+    applyLightingPreset(r.lightingPresetId);
+    applyWaterPreset(r.waterPresetId);
+    items.value = placeThemeItems(r.items, tank.value, (cid) => catalog.get(cid));
     selectedId.value = null;
   }
 
@@ -328,6 +411,8 @@ export const useDesignStore = defineStore('design', () => {
     items.value = deepClone(design.items).filter((i) => catalog.get(i.catalogId));
     selectedId.value = null;
     persisted.value = isPersisted;
+    sourceTitle.value = null;
+    resetHistory();
   }
 
   function newDesign(): void {
@@ -340,6 +425,12 @@ export const useDesignStore = defineStore('design', () => {
     createdAt.value = new Date().toISOString();
     persisted.value = false;
   }
+
+  function setOverlaps(ids: string[]): void {
+    overlapIds.value = ids;
+  }
+
+  resetHistory();
 
   return {
     id,
@@ -354,6 +445,19 @@ export const useDesignStore = defineStore('design', () => {
     transformMode,
     snap,
     animate,
+    overlapIds,
+    sourceTitle,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
+    commitHistory,
+    setOverlaps,
+    recommendations,
+    setupCost,
+    applyWaterPreset,
+    applyTheme,
+    randomize,
     selectedItem,
     selectedCatalog,
     litres,
@@ -375,7 +479,6 @@ export const useDesignStore = defineStore('design', () => {
     setBackground,
     applyLightingPreset,
     setLighting,
-    applyTemplate,
     autoArrange,
     toDesign,
     loadDesign,

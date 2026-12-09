@@ -16,12 +16,23 @@ import { buildTank, disposeTank, STAND_HEIGHT } from './TankBuilder';
 import { createItemObject, itemSignature } from './objects/ObjectFactory';
 import type { ItemObject } from './objects/ObjectFactory';
 import { disposeObject } from './dispose';
+import { findOverlaps, type Aabb } from '@/domain/overlap';
+
+/** Categories treated as solid for overlap warnings (soft plants/corals and fish may intersect). */
+const SOLID_CATEGORIES = new Set(['rock', 'decoration', 'equipment']);
 
 export interface SceneCallbacks {
   /** User clicked an item (or empty space → null). */
   onSelect: (id: string | null) => void;
   /** An item transform changed inside the engine (gizmo drag or constraint). */
   onItemTransform: (id: string, transform: ItemTransform) => void;
+  /** Ids of solid items whose volumes intersect (collision warning). */
+  onOverlaps?: (ids: string[]) => void;
+}
+
+export interface SceneOptions {
+  /** View-only mode (gallery): no selection/gizmo, slow auto-rotation. */
+  readOnly?: boolean;
 }
 
 export type CatalogLookup = (catalogId: string) => CatalogItem | undefined;
@@ -60,11 +71,16 @@ export class SceneManager {
   private pointerStart: { x: number; y: number; onGizmo: boolean } | null = null;
   private suppressClick = false;
   private readonly startTime = performance.now();
+  private readonly overlapHelpers = new Map<string, THREE.Box3Helper>();
+  private overlapSignature = '';
+  private readonly readOnly: boolean;
 
   constructor(
     private readonly container: HTMLElement,
     private readonly callbacks: SceneCallbacks,
+    options: SceneOptions = {},
   ) {
+    this.readOnly = options.readOnly ?? false;
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
@@ -112,6 +128,10 @@ export class SceneManager {
     this.orbit.maxPolarAngle = Math.PI * 0.52;
     this.orbit.minDistance = 20;
     this.orbit.maxDistance = 900;
+    if (this.readOnly) {
+      this.orbit.autoRotate = true;
+      this.orbit.autoRotateSpeed = 0.6;
+    }
 
     this.gizmo = new TransformControls(this.camera, this.renderer.domElement);
     this.gizmo.setSize(0.9);
@@ -137,12 +157,15 @@ export class SceneManager {
   // ── Public API ─────────────────────────────────────────────
 
   setEnvironment(tank: TankConfig, background: BackgroundConfig, lighting: LightingConfig): void {
-    const sig = JSON.stringify([tank, background, lighting.waterColor]);
+    const sig = JSON.stringify([tank, background, lighting.waterColor, lighting.waterOpacity]);
     if (sig !== this.tankSignature) {
       this.tankSignature = sig;
       this.tank = { ...tank };
       if (this.tankGroup) disposeTank(this.tankGroup);
-      this.tankGroup = buildTank(tank, background, lighting.waterColor);
+      this.tankGroup = buildTank(tank, background, {
+        color: lighting.waterColor,
+        opacity: lighting.waterOpacity,
+      });
       this.scene.add(this.tankGroup);
       this.updateShadowCamera();
       const dims = `${tank.width}x${tank.height}x${tank.depth}`;
@@ -188,9 +211,43 @@ export class SceneManager {
       if (!seen.has(obj.id)) this.removeObject(obj);
     }
     if (this.selectedId && !this.items.has(this.selectedId)) this.select(null);
+    this.updateOverlaps();
+  }
+
+  /** Recompute world-space intersections between solid items and highlight them. */
+  private updateOverlaps(): void {
+    const boxes: Aabb[] = [];
+    for (const obj of this.items.values()) {
+      if (!SOLID_CATEGORIES.has(obj.catalog.category) || obj.catalog.placement !== 'substrate') continue;
+      obj.root.updateMatrixWorld(true);
+      const b = obj.localBox.clone().applyMatrix4(obj.root.matrixWorld);
+      boxes.push({ id: obj.id, min: b.min, max: b.max });
+    }
+    const ids = new Set(findOverlaps(boxes).flat());
+    for (const [id, helper] of this.overlapHelpers) {
+      if (!ids.has(id) || !this.items.has(id)) {
+        helper.removeFromParent();
+        helper.dispose();
+        this.overlapHelpers.delete(id);
+      }
+    }
+    for (const id of ids) {
+      const obj = this.items.get(id);
+      if (!obj || this.overlapHelpers.has(id)) continue;
+      const helper = new THREE.Box3Helper(obj.localBox.clone().expandByScalar(0.6), new THREE.Color('#ff6b6b'));
+      helper.renderOrder = 998;
+      obj.root.add(helper);
+      this.overlapHelpers.set(id, helper);
+    }
+    const sig = [...ids].sort().join(',');
+    if (sig !== this.overlapSignature) {
+      this.overlapSignature = sig;
+      this.callbacks.onOverlaps?.([...ids]);
+    }
   }
 
   select(id: string | null): void {
+    if (this.readOnly) return;
     if (this.selectedId === id && (id === null || this.gizmo.object)) return;
     const prev = this.selectedId ? this.items.get(this.selectedId) : undefined;
     if (prev) prev.selectionHelper.visible = false;
@@ -251,6 +308,7 @@ export class SceneManager {
     const selected = this.selectedId ? this.items.get(this.selectedId) : undefined;
     const gizmoVisible = this.gizmoHelper.visible;
     this.gizmoHelper.visible = false;
+    for (const h of this.overlapHelpers.values()) h.visible = false;
     if (selected) selected.selectionHelper.visible = false;
     this.renderer.render(this.scene, this.camera);
     const out = document.createElement('canvas');
@@ -265,6 +323,7 @@ export class SceneManager {
       ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, width, height);
     }
     this.gizmoHelper.visible = gizmoVisible;
+    for (const h of this.overlapHelpers.values()) h.visible = true;
     if (selected) selected.selectionHelper.visible = true;
     return out.toDataURL('image/jpeg', 0.72);
   }
@@ -286,6 +345,8 @@ export class SceneManager {
     this.gizmo.detach();
     this.gizmo.dispose();
     this.orbit.dispose();
+    for (const helper of this.overlapHelpers.values()) helper.dispose();
+    this.overlapHelpers.clear();
     for (const obj of this.items.values()) obj.dispose();
     this.items.clear();
     if (this.tankGroup) disposeTank(this.tankGroup);
@@ -378,6 +439,7 @@ export class SceneManager {
     if (!obj) return;
     this.constrain(obj);
     this.callbacks.onItemTransform(obj.id, this.readTransform(obj));
+    this.updateOverlaps();
   };
 
   private readonly handlePointerDown = (e: PointerEvent): void => {
@@ -391,7 +453,7 @@ export class SceneManager {
       this.suppressClick = false;
       return;
     }
-    if (!start || start.onGizmo) return;
+    if (!start || start.onGizmo || this.readOnly) return;
     if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return;
     const id = this.pickItem(e.clientX, e.clientY);
     if (id !== this.selectedId) this.callbacks.onSelect(id);

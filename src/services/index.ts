@@ -1,35 +1,16 @@
-import type { AquariumDesign, Order } from '@/types';
-import type { Repository } from './repository';
-import { LocalStorageRepository } from './repository';
-import { isDesign, isOrder } from './guards';
-import { mockCatalogService } from './catalogService';
-import type { CatalogService } from './catalogService';
+import type { AquariumDesign } from '@/types';
+import { isDesign } from './guards';
 
-const PREFIX = 'aquarium-builder:';
+export { useApi, createApi, ApiError, isApiError } from './api';
+export type { Api, ApiErrorCode } from './api';
 
-export const STORAGE_KEYS = {
-  designs: PREFIX + 'designs',
-  orders: PREFIX + 'orders',
-  draft: PREFIX + 'draft',
-} as const;
+const DRAFT_KEY = 'aquarium:draft';
 
-export const designRepository: Repository<AquariumDesign> = new LocalStorageRepository(
-  STORAGE_KEYS.designs,
-  isDesign,
-);
-
-export const orderRepository: Repository<Order> = new LocalStorageRepository(
-  STORAGE_KEYS.orders,
-  isOrder,
-);
-
-export const catalogService: CatalogService = mockCatalogService;
-
-/** Synchronous draft autosave (the work-in-progress design). */
+/** Synchronous draft autosave (the work-in-progress design, per browser). */
 export const draftStorage = {
   load(): AquariumDesign | null {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.draft);
+      const raw = localStorage.getItem(DRAFT_KEY);
       if (!raw) return null;
       const parsed: unknown = JSON.parse(raw);
       return isDesign(parsed) ? parsed : null;
@@ -39,12 +20,9 @@ export const draftStorage = {
   },
   save(design: AquariumDesign): void {
     try {
-      localStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(design));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...design, thumbnail: undefined }));
     } catch {
       // Quota exceeded or storage disabled — drafts are best-effort.
     }
   },
 };
-
-export type { Repository } from './repository';
-export type { CatalogService } from './catalogService';

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { BackgroundConfig, TankConfig } from '@/types';
-import { SUBSTRATES } from '@/data/presets';
+import { SUBSTRATES, TANK_STYLES } from '@/data/presets';
 import { GLASS, substrateTop, waterTop } from '@/utils/tank';
 import { disposeObject } from './dispose';
 import { seededRandom } from './objects/helpers';
@@ -25,14 +25,20 @@ function gradientTexture(top: string, bottom: string): THREE.CanvasTexture {
 }
 
 /** Builds the tank (glass, frame, water, substrate, backdrop, stand). */
-export function buildTank(tank: TankConfig, bg: BackgroundConfig, waterColor: string): THREE.Group {
+export interface WaterLook {
+  color: string;
+  opacity: number;
+}
+
+export function buildTank(tank: TankConfig, bg: BackgroundConfig, water: WaterLook): THREE.Group {
   const { width: w, height: h, depth: d } = tank;
+  const style = TANK_STYLES.find((s) => s.id === tank.style) ?? TANK_STYLES[0]!;
   const g = new THREE.Group();
   g.name = 'tank';
 
   // Glass
   const glassMat = new THREE.MeshStandardMaterial({
-    color: '#d0f0ff',
+    color: style.glassTint,
     roughness: 0.05,
     metalness: 0.1,
     transparent: true,
@@ -54,16 +60,20 @@ export function buildTank(tank: TankConfig, bg: BackgroundConfig, waterColor: st
   // Glass edges (subtle highlight)
   const edges = new THREE.LineSegments(
     new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)),
-    new THREE.LineBasicMaterial({ color: '#a5d8ff', transparent: true, opacity: 0.35 }),
+    new THREE.LineBasicMaterial({
+      color: style.trim ? '#a5d8ff' : '#e7f5ff',
+      transparent: true,
+      opacity: style.trim ? 0.35 : 0.6,
+    }),
   );
   edges.position.y = h / 2;
   g.add(edges);
 
   // Black trim, top and bottom
   const trimMat = new THREE.MeshStandardMaterial({
-    color: '#111418',
-    roughness: 0.4,
-    metalness: 0.3,
+    color: style.trim ?? '#dfe7ee',
+    roughness: style.id === 'oak' ? 0.75 : 0.4,
+    metalness: style.id === 'oak' ? 0 : 0.3,
   });
   const trim = (y: number, t: number) => {
     const parts: Array<[number, number, number, number, number]> = [
@@ -79,8 +89,10 @@ export function buildTank(tank: TankConfig, bg: BackgroundConfig, waterColor: st
       g.add(m);
     }
   };
-  trim(h - 0.6, 1.2);
-  trim(0.6, 1.2);
+  if (style.trim) {
+    trim(h - 0.6, 1.2);
+    trim(0.6, 1.2);
+  }
 
   // Bottom glass plate
   const bottom = new THREE.Mesh(new THREE.BoxGeometry(w, GLASS, d), trimMat);
@@ -121,26 +133,26 @@ export function buildTank(tank: TankConfig, bg: BackgroundConfig, waterColor: st
   // Water volume
   const wt = waterTop(tank);
   const st = substrateTop(tank);
-  const water = new THREE.Mesh(
+  const waterMesh = new THREE.Mesh(
     new THREE.BoxGeometry(w - GLASS * 2.2, wt - st, d - GLASS * 2.2),
     new THREE.MeshStandardMaterial({
-      color: waterColor,
+      color: water.color,
       transparent: true,
-      opacity: 0.14,
+      opacity: THREE.MathUtils.clamp(water.opacity, 0.02, 0.5),
       roughness: 0.1,
       depthWrite: false,
     }),
   );
-  water.position.y = st + (wt - st) / 2;
-  water.renderOrder = 1;
-  g.add(water);
+  waterMesh.position.y = st + (wt - st) / 2;
+  waterMesh.renderOrder = 1;
+  g.add(waterMesh);
 
   const surface = new THREE.Mesh(
     new THREE.PlaneGeometry(w - GLASS * 2, d - GLASS * 2),
     new THREE.MeshStandardMaterial({
-      color: waterColor,
+      color: water.color,
       transparent: true,
-      opacity: 0.3,
+      opacity: THREE.MathUtils.clamp(water.opacity * 2, 0.1, 0.6),
       roughness: 0.05,
       metalness: 0.2,
       depthWrite: false,
@@ -165,21 +177,25 @@ export function buildTank(tank: TankConfig, bg: BackgroundConfig, waterColor: st
 
   // Stand / cabinet
   const standMat = new THREE.MeshStandardMaterial({
-    color: '#1f2933',
-    roughness: 0.6,
-    metalness: 0.15,
+    color: style.cabinet,
+    roughness: style.id === 'oak' ? 0.8 : 0.6,
+    metalness: style.id === 'oak' ? 0 : 0.15,
   });
   const stand = new THREE.Mesh(new THREE.BoxGeometry(w + 4, STAND_HEIGHT, d + 4), standMat);
   stand.position.y = -STAND_HEIGHT / 2;
   stand.receiveShadow = true;
   stand.castShadow = true;
   g.add(stand);
-  const doorMat = new THREE.MeshStandardMaterial({ color: '#2b3a48', roughness: 0.5 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: style.door, roughness: 0.5 });
+  const knobMat = new THREE.MeshStandardMaterial({ color: '#adb5bd', roughness: 0.3, metalness: 0.8 });
   const doorW = (w + 4) / 2 - 3;
   for (const side of [-1, 1]) {
     const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, STAND_HEIGHT - 8, 0.6), doorMat);
     door.position.set(side * (doorW / 2 + 1), -STAND_HEIGHT / 2, d / 2 + 2.2);
     g.add(door);
+    const knob = new THREE.Mesh(new THREE.BoxGeometry(0.8, 6, 0.8), knobMat);
+    knob.position.set(side * 3, -STAND_HEIGHT / 2, d / 2 + 2.8);
+    g.add(knob);
   }
 
   return g;

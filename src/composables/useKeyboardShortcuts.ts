@@ -8,13 +8,21 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
-/** W/E/R = move/rotate/scale, Del = remove, D = duplicate, Esc = deselect, G = snap. */
+/** W/E/R = move/rotate/scale, Del = remove, D = duplicate, Esc = deselect, G = snap, Ctrl+Z / Ctrl+Y = undo / redo. */
 export function useKeyboardShortcuts(): void {
   const design = useDesignStore();
 
   const onKey = (e: KeyboardEvent): void => {
-    if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isTyping(e.target)) return;
     const key = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey) {
+      if (key === 'z' && !e.shiftKey) design.undo();
+      else if (key === 'y' || (key === 'z' && e.shiftKey)) design.redo();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (e.altKey) return;
     switch (key) {
       case 'w':
         design.transformMode = 'translate';

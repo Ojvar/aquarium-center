@@ -2,39 +2,31 @@
   <q-page class="builder-page" :style-fn="pageStyle">
     <AquariumViewport class="fit" />
 
-    <TransformToolbar
-      class="toolbar-overlay"
-      :class="$q.screen.lt.md ? 'toolbar-bottom' : 'toolbar-top'"
-    />
+    <div class="toolbar-overlay" :class="$q.screen.lt.md ? 'toolbar-bottom' : 'toolbar-top'">
+      <TransformToolbar />
+    </div>
+
+    <transition name="fade">
+      <div v-if="design.overlapIds.length" class="overlap-chip" role="status" data-test="overlap-warning">
+        <q-icon name="warning" /> {{ t('builder.overlaps', { n: formatNumber(design.overlapIds.length) }) }}
+      </div>
+    </transition>
 
     <div class="stats glass-panel gt-xs">
-      <div><span class="text-muted">Volume</span> {{ design.litres }} L</div>
-      <div><span class="text-muted">Items</span> {{ design.items.length }}</div>
+      <div><span class="text-muted">{{ t('builder.stats.volume') }}</span> {{ formatNumber(design.litres) }} L</div>
+      <div><span class="text-muted">{{ t('builder.stats.items') }}</span> {{ formatNumber(design.items.length) }}</div>
       <div class="price-tag text-primary">{{ formatPrice(design.total) }}</div>
+      <div class="text-muted gt-sm">{{ t('builder.stats.setup', { amount: formatPrice(design.setupCost) }) }}</div>
     </div>
 
     <transition name="fade">
       <div v-if="design.items.length === 0" class="empty-hint glass-panel">
         <q-icon name="touch_app" size="28px" color="primary" />
-        <div class="text-subtitle2 q-mt-xs">Your tank is empty</div>
-        <div class="text-caption text-muted">
-          Add rocks, plants, corals, fish &amp; equipment from the library — or start from a
-          template.
-        </div>
+        <div class="text-subtitle2 q-mt-xs">{{ t('builder.empty.title') }}</div>
+        <div class="text-caption text-muted">{{ t('builder.empty.text') }}</div>
         <div class="row q-gutter-sm justify-center q-mt-sm">
-          <q-btn
-            v-for="t in LAYOUT_TEMPLATES"
-            :key="t.id"
-            dense
-            outline
-            rounded
-            no-caps
-            size="sm"
-            color="primary"
-            :icon="t.icon"
-            :label="t.name"
-            @click="design.applyTemplate(t.id)"
-          />
+          <q-btn v-for="th in THEMES" :key="th.id" dense outline rounded no-caps size="sm" color="primary" :icon="th.icon" :label="t('themes.' + th.id + '.name')" @click="design.applyTheme(th.id)" />
+          <q-btn dense unelevated rounded no-caps size="sm" color="secondary" icon="casino" :label="t('builder.themes.random')" @click="design.randomize()" />
         </div>
       </div>
     </transition>
@@ -43,14 +35,16 @@
 
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
+import { useI18n } from 'vue-i18n';
 import type { CSSProperties } from 'vue';
 import AquariumViewport from '@/components/AquariumViewport.vue';
 import TransformToolbar from '@/components/TransformToolbar.vue';
 import { useDesignStore } from '@/stores/design';
-import { LAYOUT_TEMPLATES } from '@/data/templates';
-import { formatPrice } from '@/utils/format';
+import { THEMES } from '@/data/themes';
+import { formatNumber, formatPrice } from '@/utils/format';
 
 const $q = useQuasar();
+const { t } = useI18n();
 const design = useDesignStore();
 
 function pageStyle(offset: number, height: number): CSSProperties {
@@ -65,15 +59,35 @@ function pageStyle(offset: number, height: number): CSSProperties {
 }
 .toolbar-overlay {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
   z-index: 2;
+}
+.toolbar-overlay > * {
+  pointer-events: auto;
 }
 .toolbar-top {
   top: 14px;
 }
 .toolbar-bottom {
   bottom: 12px;
+}
+.overlap-chip {
+  position: absolute;
+  top: 64px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(250, 82, 82, 0.92);
+  color: #fff;
+  font-size: 0.85rem;
+  z-index: 2;
 }
 .stats {
   position: absolute;
@@ -87,12 +101,12 @@ function pageStyle(offset: number, height: number): CSSProperties {
 }
 .empty-hint {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   text-align: center;
   padding: 18px 22px;
-  max-width: min(380px, 88vw);
+  max-width: min(420px, 88vw);
   z-index: 2;
 }
 .fade-enter-active,

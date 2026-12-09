@@ -5,54 +5,46 @@
     draggable="true"
     tabindex="0"
     role="button"
-    :aria-label="`Add ${item.name}`"
+    :aria-label="t('builder.library.add', { name })"
+    :data-test="'lib-' + item.id"
     @dragstart="onDragStart"
     @click="emit('add', item.id)"
     @keydown.enter="emit('add', item.id)"
   >
     <div class="thumb">
-      <img v-if="thumbnail" :src="thumbnail" :alt="item.name" draggable="false" />
+      <img v-if="thumbnail" :src="thumbnail" :alt="name" draggable="false" />
       <q-icon v-else :name="icon" size="34px" :style="{ color: item.color }" />
-      <q-btn
-        round
-        dense
-        unelevated
-        size="sm"
-        color="primary"
-        text-color="dark"
-        icon="add"
-        class="add-btn"
-        tabindex="-1"
-        @click.stop="emit('add', item.id)"
-      />
+      <q-btn round dense unelevated size="sm" color="primary" text-color="dark" icon="add" class="add-btn" tabindex="-1" @click.stop="emit('add', item.id)" />
+      <q-badge v-if="item.stock <= 0" class="soldout" color="negative" :label="t('shop.outOfStock')" />
     </div>
     <div class="q-px-sm q-pt-xs q-pb-sm">
-      <div class="name ellipsis">{{ item.name }}</div>
+      <div class="name ellipsis">{{ name }}</div>
       <div class="row items-center justify-between">
-        <span class="price-tag text-primary">{{ formatPrice(item.price) }}</span>
+        <span class="price-tag text-primary">{{ formatPrice(effectivePrice(item)) }}</span>
         <span class="text-caption text-muted">{{ sizeLabel }}</span>
       </div>
     </div>
-    <q-tooltip :delay="600" max-width="240px">{{ item.description }}</q-tooltip>
+    <q-tooltip :delay="600" max-width="240px">{{ productDescription(item) }}</q-tooltip>
   </q-card>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { CatalogItem } from '@/types';
 import { CATEGORIES } from '@/data/catalog';
-import { formatPrice } from '@/utils/format';
+import { effectivePrice } from '@/domain/pricing';
+import { formatNumber, formatPrice, productDescription, productName } from '@/utils/format';
 import { DRAG_MIME } from '@/utils/dnd';
 
-const props = defineProps<{ item: CatalogItem; thumbnail?: string | undefined }>();
+const props = defineProps<{ item: CatalogItem; thumbnail?: string | null | undefined }>();
 const emit = defineEmits<{ add: [catalogId: string] }>();
-
-const icon = computed(
-  () => CATEGORIES.find((c) => c.id === props.item.category)?.icon ?? 'category',
-);
+const { t } = useI18n();
+const name = computed(() => productName(props.item));
+const icon = computed(() => CATEGORIES.find((c) => c.id === props.item.category)?.icon ?? 'category');
 const sizeLabel = computed(() => {
   const s = props.item.defaultSize;
-  return `${Math.round(s.x)}×${Math.round(s.y)} cm`;
+  return `${formatNumber(s.x)}×${formatNumber(s.y)} cm`;
 });
 
 function onDragStart(e: DragEvent): void {
@@ -99,6 +91,11 @@ function onDragStart(e: DragEvent): void {
   right: 6px;
   bottom: 6px;
   opacity: 0.85;
+}
+.soldout {
+  position: absolute;
+  top: 6px;
+  left: 6px;
 }
 .name {
   font-size: 0.85rem;

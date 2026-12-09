@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <meta name="description" content="<%= productDescription %>" />
     <meta name="format-detection" content="telephone=no" />
-    <meta name="theme-color" content="#07111c" />
+    <meta name="theme-color" content="#0b2545" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
@@ -18,8 +18,36 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png" />
     <link rel="icon" type="image/ico" href="favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-icon-180x180.png" />
+    <style>
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 30%, #13426b, #0b2545 60%, #061528);
+      }
+      #boot-splash::after {
+        content: '';
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 3px solid rgba(61, 219, 217, 0.25);
+        border-top-color: #3ddbd9;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      #q-app:not(:empty) ~ #boot-splash {
+        display: none;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
   <body>
     <!-- quasar:entry-point -->
+    <div id="boot-splash" aria-hidden="true"></div>
   </body>
 </html>

@@ -3,19 +3,23 @@
     <template v-if="item && cat">
       <div class="row items-center no-wrap q-mb-md">
         <div class="avatar">
-          <img v-if="thumb" :src="thumb" :alt="cat.name" />
+          <img v-if="thumb" :src="thumb" :alt="productName(cat)" />
           <q-icon v-else name="category" size="28px" />
         </div>
         <div class="col q-ml-md">
-          <div class="text-subtitle1 text-weight-medium">{{ cat.name }}</div>
+          <div class="text-subtitle1 text-weight-medium">{{ productName(cat) }}</div>
           <div class="text-caption text-muted">
-            {{ categoryLabel }} · {{ formatPrice(cat.price) }}
+            {{ t('categories.' + cat.category) }} · {{ formatPrice(effectivePrice(cat)) }}
           </div>
         </div>
       </div>
-      <div class="text-caption text-muted q-mb-md">{{ cat.description }}</div>
+      <div class="text-caption text-muted q-mb-md">{{ productDescription(cat) }}</div>
+      <q-banner v-if="design.overlapIds.includes(item.id)" dense rounded class="overlap-banner q-mb-md">
+        <template #avatar><q-icon name="warning" color="negative" /></template>
+        {{ t('builder.overlapItem') }}
+      </q-banner>
 
-      <div class="section-title q-mb-xs">Position (cm)</div>
+      <div class="section-title q-mb-xs">{{ t('builder.props.position') }}</div>
       <div v-for="axis in posAxes" :key="axis.key" class="row items-center no-wrap q-gutter-x-sm">
         <span class="axis-label">{{ axis.label }}</span>
         <q-slider
@@ -31,7 +35,7 @@
         <span class="value">{{ round(item.position[axis.key]) }}</span>
       </div>
 
-      <div class="section-title q-mt-md q-mb-xs">Rotation</div>
+      <div class="section-title q-mt-md q-mb-xs">{{ t('builder.props.rotation') }}</div>
       <div class="row items-center no-wrap q-gutter-x-sm">
         <span class="axis-label">Y</span>
         <q-slider
@@ -46,7 +50,7 @@
         <span class="value">{{ Math.round(rotationDeg) }}°</span>
       </div>
 
-      <div class="section-title q-mt-md q-mb-xs">Size</div>
+      <div class="section-title q-mt-md q-mb-xs">{{ t('builder.props.size') }}</div>
       <div class="row items-center no-wrap q-gutter-x-sm">
         <span class="axis-label"><q-icon name="open_in_full" size="14px" /></span>
         <q-slider
@@ -66,7 +70,7 @@
         {{ round(cat.defaultSize.z * item.scale.z) }} cm
       </div>
 
-      <div class="section-title q-mb-xs">Colour</div>
+      <div class="section-title q-mb-xs">{{ t('builder.props.color') }}</div>
       <div class="row items-center q-gutter-sm q-mb-lg">
         <ColorSwatch
           :model-value="item.color ?? cat.color"
@@ -79,7 +83,7 @@
           no-caps
           size="sm"
           icon="restart_alt"
-          label="Default colour"
+          :label="t('builder.props.defaultColor')"
           @click="design.updateItem(item.id, { color: undefined })"
         />
       </div>
@@ -89,16 +93,16 @@
           outline
           no-caps
           icon="content_copy"
-          label="Duplicate"
+          :label="t('builder.props.duplicate')"
           color="primary"
           @click="design.duplicateItem(item.id)"
         />
-        <q-btn outline no-caps icon="restart_alt" label="Reset" color="grey-5" @click="reset" />
+        <q-btn outline no-caps icon="restart_alt" :label="t('builder.props.reset')" color="grey-5" @click="reset" />
         <q-btn
           outline
           no-caps
           icon="delete"
-          label="Remove"
+          :label="t('common.remove')"
           color="negative"
           @click="design.removeItem(item.id)"
         />
@@ -107,15 +111,15 @@
 
     <div v-else class="text-center q-py-lg">
       <q-icon name="ads_click" size="40px" color="primary" />
-      <div class="text-subtitle2 q-mt-sm">Nothing selected</div>
+      <div class="text-subtitle2 q-mt-sm">{{ t('builder.props.nothing') }}</div>
       <div class="text-caption text-muted">
-        Tap an object in the tank — or pick one from the list below.
+        {{ t('builder.props.nothingHint') }}
       </div>
     </div>
 
     <template v-if="design.items.length">
       <q-separator class="q-my-lg" />
-      <div class="section-title q-mb-sm">In the tank ({{ design.items.length }})</div>
+      <div class="section-title q-mb-sm">{{ t('builder.props.inTank', { n: formatNumber(design.items.length) }) }}</div>
       <q-list dense class="rounded-borders">
         <q-item
           v-for="row in placed"
@@ -127,6 +131,7 @@
         >
           <q-item-section avatar><q-icon :name="row.icon" size="18px" /></q-item-section>
           <q-item-section>{{ row.name }}</q-item-section>
+          <q-item-section v-if="design.overlapIds.includes(row.id)" side><q-icon name="warning" color="negative" size="16px" /></q-item-section>
           <q-item-section side>
             <q-btn
               flat
@@ -134,7 +139,7 @@
               dense
               size="sm"
               icon="delete"
-              aria-label="Remove"
+              :aria-label="t('common.remove')"
               @click.stop="design.removeItem(row.id)"
             />
           </q-item-section>
@@ -146,23 +151,23 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { Vec3 } from '@/types';
 import ColorSwatch from './ColorSwatch.vue';
 import { useDesignStore } from '@/stores/design';
 import { useCatalogStore } from '@/stores/catalog';
 import { CATEGORIES } from '@/data/catalog';
 import { boundsFor } from '@/utils/tank';
-import { formatPrice, round } from '@/utils/format';
+import { formatNumber, formatPrice, productDescription, productName, round } from '@/utils/format';
+import { effectivePrice } from '@/domain/pricing';
 
+const { t } = useI18n();
 const design = useDesignStore();
 const catalog = useCatalogStore();
 
 const item = computed(() => design.selectedItem);
 const cat = computed(() => design.selectedCatalog);
-const thumb = computed(() => (cat.value ? catalog.thumbnails.get(cat.value.id) : undefined));
-const categoryLabel = computed(
-  () => CATEGORIES.find((c) => c.id === cat.value?.category)?.label ?? '',
-);
+const thumb = computed(() => (cat.value ? catalog.imageOf(cat.value) : null));
 
 const posAxes = computed(() => {
   if (!cat.value || !item.value) return [];
@@ -208,7 +213,7 @@ const placed = computed(() =>
     const c = catalog.get(i.catalogId);
     return {
       id: i.id,
-      name: c?.name ?? i.catalogId,
+      name: c ? productName(c) : i.catalogId,
       icon: CATEGORIES.find((k) => k.id === c?.category)?.icon ?? 'category',
     };
   }),
@@ -266,6 +271,10 @@ function reset(): void {
   text-align: right;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
+}
+.overlap-banner {
+  background: rgba(250, 82, 82, 0.12);
+  color: #ffc9c9;
 }
 .placed-active {
   color: #22b8cf;

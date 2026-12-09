@@ -1,26 +1,22 @@
 <template>
-  <div
-    class="aquarium-viewport"
-    :class="{ 'is-drop-target': dropActive }"
-    @dragover.prevent="onDragOver"
-    @dragleave="dropActive = false"
-    @drop.prevent="onDrop"
-  >
+  <div class="aquarium-viewport" :class="{ 'is-drop-target': dropActive }" @dragover.prevent="onDragOver" @dragleave="dropActive = false" @drop.prevent="onDrop">
     <div ref="container" class="canvas-host" />
     <div v-if="error" class="absolute-center text-center q-pa-lg">
       <q-icon name="error_outline" size="48px" color="negative" />
-      <div class="text-subtitle1 q-mt-sm">{{ error }}</div>
-      <div class="text-caption text-muted">Try a recent Chrome, Firefox, Safari or Edge.</div>
+      <div class="text-subtitle1 q-mt-sm">{{ t('errors.webgl') }}</div>
+      <div class="text-caption text-muted">{{ t('errors.webglHint') }}</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useAquariumScene } from '@/composables/useAquariumScene';
 import { useDesignStore } from '@/stores/design';
 import { DRAG_MIME } from '@/utils/dnd';
 
+const { t } = useI18n();
 const container = ref<HTMLElement | null>(null);
 const dropActive = ref(false);
 const design = useDesignStore();

@@ -5,6 +5,7 @@ import { anemone, brainCoral, branchCoral, fanCoral } from './shapes/corals';
 import { angelfish, fish } from './shapes/fish';
 import { castle, chest, ruins, shipwreck } from './shapes/decor';
 import { airStone, filter, heater, ledLight, thermometer } from './shapes/equipment';
+import { bag, bottle, jar, kitBox, net } from './shapes/products';
 
 /**
  * Procedural shape registry — the extension point for new catalog items.
@@ -35,6 +36,11 @@ const registry = new Map<string, ShapeBuilder>(
     'led-light': ledLight,
     'air-stone': airStone,
     thermometer,
+    jar,
+    bottle,
+    'kit-box': kitBox,
+    bag,
+    net,
   }),
 );
 
@@ -48,4 +54,9 @@ export function getShapeBuilder(key: string): ShapeBuilder {
 
 export function hasShape(key: string): boolean {
   return registry.has(key);
+}
+
+/** Registered shape keys (admin product editor). */
+export function shapeKeys(): string[] {
+  return [...registry.keys()].sort();
 }

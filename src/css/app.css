@@ -1,15 +1,152 @@
-/* Global styles — dark aquatic theme */
+/* ─────────────────────────────────────────────────────────────
+   Design tokens — deep ocean / turquoise / navy on clean light surfaces
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --aq-navy: #0b2545;
+  --aq-navy-2: #13315c;
+  --aq-deep: #061528;
+  --aq-turquoise: #0f9fb0;
+  --aq-aqua: #3ddbd9;
+  --aq-foam: #e6fbfb;
+  --aq-surface: #ffffff;
+  --aq-bg: #f4f8fb;
+  --aq-border: #e3ebf2;
+  --aq-text: #10243e;
+  --aq-muted: #5b7083;
+  --aq-radius: 16px;
+  --aq-shadow: 0 1px 2px rgba(11, 37, 69, 0.06), 0 8px 24px rgba(11, 37, 69, 0.06);
+  --aq-shadow-lg: 0 18px 50px rgba(11, 37, 69, 0.16);
+  --aq-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --aq-font-rtl: 'Vazirmatn', 'Inter', system-ui, sans-serif;
+}
+
 html,
 body,
 #q-app {
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
+  font-family: var(--aq-font);
+  color: var(--aq-text);
+  background: var(--aq-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang='fa'] body,
+html[lang='ar'] body {
+  font-family: var(--aq-font-rtl);
+}
+
+body.body--dark {
   background: #07111c;
+  color: #e7f1f8;
   overscroll-behavior: none;
 }
 
+h1,
+h2,
+h3,
+.text-h1,
+.text-h2,
+.text-h3,
+.text-h4,
+.text-h5,
+.text-h6 {
+  font-family: inherit;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--aq-turquoise);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Surfaces ─────────────────────────────────────────────── */
+.aq-card {
+  background: var(--aq-surface);
+  border: 1px solid var(--aq-border);
+  border-radius: var(--aq-radius);
+  box-shadow: var(--aq-shadow);
+}
+
+.aq-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+@media (min-width: 1024px) {
+  .aq-page {
+    padding: 32px 24px 64px;
+  }
+}
+
+.aq-page-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 4px;
+}
+
+.aq-subtitle {
+  color: var(--aq-muted);
+}
+
+.text-muted {
+  color: var(--aq-muted);
+}
+
+body.body--dark .text-muted {
+  color: #8fb3c9;
+}
+
+.section-title {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--aq-muted);
+  font-weight: 600;
+}
+
+body.body--dark .section-title {
+  color: #8fb3c9;
+}
+
+.price-tag {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Product "studio" photo backdrop for rendered shots */
+.studio {
+  background:
+    radial-gradient(120% 90% at 50% 18%, #ffffff 0%, #eef5f9 55%, #dde9f0 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.studio::after {
+  content: '';
+  position: absolute;
+  inset: auto 12% 8% 12%;
+  height: 10%;
+  background: radial-gradient(closest-side, rgba(11, 37, 69, 0.08), transparent);
+  pointer-events: none;
+}
+
+.ocean-gradient {
+  background:
+    radial-gradient(1200px 500px at 80% -10%, rgba(61, 219, 217, 0.35), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(15, 159, 176, 0.35), transparent 60%),
+    linear-gradient(160deg, #0b2545 0%, #0a1f3a 45%, #061528 100%);
+  color: #fff;
+}
+
+/* ── Builder (dark) ───────────────────────────────────────── */
 .app-header {
   background: linear-gradient(90deg, rgba(7, 17, 28, 0.96), rgba(13, 37, 63, 0.96));
   border-bottom: 1px solid rgba(99, 230, 190, 0.12);
@@ -27,28 +164,51 @@ body {
   background: #0b1724 !important;
 }
 
-.section-title {
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #8fb3c9;
-  font-weight: 600;
-}
-
-.text-muted {
-  color: #8fb3c9;
-}
-
-.price-tag {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
 .thin-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 .thin-scroll::-webkit-scrollbar-thumb {
   background: rgba(144, 224, 239, 0.25);
   border-radius: 3px;
+}
+
+/* ── Status colours ───────────────────────────────────────── */
+.status-pending {
+  background: #fff4e6;
+  color: #d9480f;
+}
+.status-confirmed {
+  background: #e7f5ff;
+  color: #1864ab;
+}
+.status-processing {
+  background: #f3f0ff;
+  color: #5f3dc4;
+}
+.status-shipped {
+  background: #e6fcf5;
+  color: #087f5b;
+}
+.status-delivered {
+  background: #ebfbee;
+  color: #2b8a3e;
+}
+.status-cancelled {
+  background: #fff5f5;
+  color: #c92a2a;
+}
+
+/* Quasar polish */
+.q-btn {
+  letter-spacing: 0;
+}
+
+.q-field--outlined .q-field__control {
+  border-radius: 12px;
+}
+
+.q-card {
+  border-radius: var(--aq-radius);
 }

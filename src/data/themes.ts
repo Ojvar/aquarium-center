@@ -1,0 +1,123 @@
+import type { AquariumTheme, ThemeItem, Vec3 } from '@/types';
+
+const s = (v: number): Vec3 => ({ x: v, y: v, z: v });
+const ry = (deg: number): Vec3 => ({ x: 0, y: (deg * Math.PI) / 180, z: 0 });
+const at = (catalogId: string, x: number, z: number, opts: { y?: number; rot?: number; scale?: number } = {}): ThemeItem => ({
+  catalogId,
+  position: { x, y: opts.y ?? 0, z },
+  rotation: ry(opts.rot ?? 0),
+  scale: s(opts.scale ?? 1),
+});
+
+/**
+ * One-click themes. Positions are authored for a 90×40 cm footprint and scaled to the
+ * current tank; substrate items use y as an offset above the substrate.
+ */
+export const THEMES: AquariumTheme[] = [
+  {
+    id: 'nature',
+    icon: 'forest',
+    tank: { style: 'rimless', substrate: 'sand' },
+    backgroundPresetId: 'jungle',
+    lightingPresetId: 'planted',
+    waterPresetId: 'clear',
+    items: [
+      at('rock-driftwood', -8, -4, { rot: 15, scale: 1.2 }),
+      at('rock-seiryu', 18, 2, { rot: -30, scale: 0.8 }),
+      at('plant-java-fern', -24, -10),
+      at('plant-java-fern', 2, -12, { scale: 0.8 }),
+      at('plant-amazon-sword', 32, -12),
+      at('plant-hairgrass', -30, 10),
+      at('plant-hairgrass', -10, 12),
+      at('plant-hairgrass', 12, 12),
+      at('plant-monte-carlo', 30, 10),
+      at('fish-neon-tetra', -6, 2, { y: 18 }),
+      at('fish-neon-tetra', 2, 5, { y: 21, rot: 10 }),
+      at('fish-neon-tetra', 9, 0, { y: 16, rot: -8 }),
+      at('fish-neon-tetra', 14, 6, { y: 20, rot: 5 }),
+    ],
+  },
+  {
+    id: 'dutch',
+    icon: 'local_florist',
+    tank: { style: 'oak', substrate: 'black-sand' },
+    backgroundPresetId: 'deep-ocean',
+    lightingPresetId: 'planted',
+    waterPresetId: 'tropical',
+    items: [
+      at('plant-rotala', -36, -12),
+      at('plant-ludwigia', -26, -12),
+      at('plant-amazon-sword', -12, -10),
+      at('plant-rotala', 2, -13, { scale: 1.1 }),
+      at('plant-ludwigia', 14, -12, { scale: 0.9 }),
+      at('plant-vallisneria', 26, -13),
+      at('plant-rotala', 36, -10, { scale: 0.8 }),
+      at('plant-hairgrass', -20, 8),
+      at('plant-monte-carlo', 0, 10),
+      at('plant-hairgrass', 22, 8),
+      at('fish-guppy', -10, 0, { y: 20 }),
+      at('fish-guppy', 8, 4, { y: 24, rot: 20 }),
+      at('fish-neon-tetra', 18, 0, { y: 18 }),
+      at('fish-neon-tetra', 22, 4, { y: 20 }),
+    ],
+  },
+  {
+    id: 'reef',
+    icon: 'scuba_diving',
+    tank: { style: 'white', substrate: 'sand' },
+    backgroundPresetId: 'reef-blue',
+    lightingPresetId: 'reef',
+    waterPresetId: 'reef',
+    items: [
+      at('rock-live', -20, -6, { scale: 1.3 }),
+      at('rock-live', 14, -8, { rot: 40 }),
+      at('coral-staghorn', -20, -6, { y: 9 }),
+      at('coral-brain', 12, 6),
+      at('coral-sea-fan', 30, -12, { rot: 10 }),
+      at('coral-anemone', -4, 8),
+      at('coral-toadstool', -34, 6),
+      at('fish-clownfish', -2, 6, { y: 12, rot: 30 }),
+      at('fish-clownfish', 4, 4, { y: 14, rot: -20 }),
+      at('fish-blue-tang', 16, 0, { y: 24, rot: -20 }),
+      at('fish-royal-gramma', -18, 0, { y: 26 }),
+      at('eq-led-light', 0, 0),
+    ],
+  },
+  {
+    id: 'minimal',
+    icon: 'crop_free',
+    tank: { style: 'rimless', substrate: 'black-sand' },
+    backgroundPresetId: 'white',
+    lightingPresetId: 'day',
+    waterPresetId: 'clear',
+    items: [
+      at('rock-seiryu', -8, -2, { rot: 20, scale: 1.6 }),
+      at('rock-seiryu', 16, 4, { rot: -35, scale: 0.8 }),
+      at('plant-monte-carlo', -16, 12),
+      at('plant-monte-carlo', 10, 12),
+      at('plant-moss-ball', 26, 10),
+      at('fish-betta', 4, 2, { y: 22, rot: 25 }),
+    ],
+  },
+  {
+    id: 'jungle',
+    icon: 'nature_people',
+    tank: { style: 'classic', substrate: 'gravel' },
+    backgroundPresetId: 'jungle',
+    lightingPresetId: 'sunset',
+    waterPresetId: 'blackwater',
+    items: [
+      at('rock-driftwood', 6, -2, { rot: -20, scale: 1.3 }),
+      at('plant-vallisneria', -36, -13),
+      at('plant-vallisneria', -26, -12, { scale: 0.9 }),
+      at('plant-vallisneria', 34, -12),
+      at('plant-amazon-sword', -12, -10, { scale: 1.2 }),
+      at('plant-amazon-sword', 22, -10),
+      at('plant-java-fern', 0, 8),
+      at('plant-java-fern', -28, 8, { scale: 0.8 }),
+      at('fish-angelfish', -8, 0, { y: 16, rot: 15 }),
+      at('fish-angelfish', 14, 4, { y: 20, rot: -20 }),
+      at('fish-guppy', 26, 6, { y: 24 }),
+    ],
+  },
+];

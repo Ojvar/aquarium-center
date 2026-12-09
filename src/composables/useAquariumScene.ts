@@ -20,10 +20,11 @@ export function useAquariumScene(container: Ref<HTMLElement | null>) {
       engine = new SceneManager(container.value, {
         onSelect: (id) => design.select(id),
         onItemTransform: (id, t) => design.updateTransform(id, t),
+        onOverlaps: (ids) => design.setOverlaps(ids),
       });
     } catch (err) {
       console.error(err);
-      error.value = 'WebGL is not available in this browser.';
+      error.value = 'webgl';
       return;
     }
     const e = engine;
@@ -68,6 +69,7 @@ export function useAquariumScene(container: Ref<HTMLElement | null>) {
     engine?.dispose();
     engine = null;
     manager.value = null;
+    design.setOverlaps([]);
   });
 
   return { error, manager };
