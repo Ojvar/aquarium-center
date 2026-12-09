@@ -61,7 +61,7 @@ export function storedLocale(): Locale {
 }
 
 /** Switch UI language: messages, Quasar components, text direction, Intl formatting. */
-export async function setLocale(locale: Locale): Promise<void> {
+export async function setLocale(locale: Locale, persist = true): Promise<void> {
   const meta = LOCALES.find((l) => l.id === locale) ?? LOCALES[0]!;
   const pack = await quasarPacks[meta.id]();
   Lang.set(pack.default as Parameters<typeof Lang.set>[0]);
@@ -70,6 +70,7 @@ export async function setLocale(locale: Locale): Promise<void> {
   const html = document.documentElement;
   html.setAttribute('lang', meta.id);
   html.setAttribute('dir', meta.dir);
+  if (!persist) return;
   try {
     localStorage.setItem(STORAGE_KEY, meta.id);
   } catch {

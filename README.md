@@ -13,7 +13,7 @@ npm run typecheck    # vue-tsc --noEmit
 npm run lint         # ESLint (type-checked rules)
 npm test             # Vitest unit tests
 npm run build        # production build -> dist/spa
-npx quasar serve dist/spa
+python3 -m http.server 8080 -d dist/spa   # or any static file server
 ```
 
 Requires Node 22.12+.
