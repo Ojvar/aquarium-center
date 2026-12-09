@@ -85,4 +85,5 @@ To move to a real backend, re-implement `createApi()` (`src/services/api/index.t
 - Payments are mocked. No money moves and no card data is stored.
 - Uploaded images are stored as compressed data URLs. localStorage is limited to about 5 MB, so large catalogs or many images will hit the quota (the app shows a "storage full" error).
 - No emails or notifications are sent. Customers see order updates on their order page.
-- 3D models use procedural shapes. External glTF `modelUrl` is stored but not loaded yet.
+- Built-in 3D items are procedural. An optional glTF `modelUrl` is loaded at runtime (the host must allow CORS).
+- Product names are localized for all demo products; long descriptions and spec values of the demo catalog are in English (admins can add translated descriptions).
