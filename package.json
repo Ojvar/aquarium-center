@@ -15,7 +15,9 @@
     "format": "prettier --write \"**/*.{js,ts,vue,css,html,md,json}\" --ignore-path .gitignore",
     "postinstall": "quasar prepare --silent",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "docker:build": "docker build --build-arg APP_VERSION=$npm_package_version -t $npm_package_name:$npm_package_version -t $npm_package_name:latest .",
+    "docker:run": "docker run --rm -p 8080:80 $npm_package_name:latest"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
