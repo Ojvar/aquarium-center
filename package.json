@@ -1,6 +1,6 @@
 {
   "name": "aquarium-builder",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Interactive 3D Aquarium Builder (Quasar + Three.js)",
   "productName": "AquaForge",
   "author": "ojvar <mojvar.amirhossein@gmail.com>",

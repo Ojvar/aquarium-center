@@ -87,3 +87,7 @@ To move to a real backend, re-implement `createApi()` (`src/services/api/index.t
 - No emails or notifications are sent. Customers see order updates on their order page.
 - Built-in 3D items are procedural. An optional glTF `modelUrl` is loaded at runtime (the host must allow CORS).
 - Product names are localized for all demo products; long descriptions and spec values of the demo catalog are in English (admins can add translated descriptions).
+
+## Multi-currency pricing
+
+Prices are stored in a USD base currency. Shoppers can switch the display currency (USD, EUR, IRR Rial, IRT Toman, AED, SAR) in the header; the first-visit default follows the language (en → USD, de → EUR, fa → Toman, ar → AED) until a choice is made. Admins edit exchange rates, enable/disable currencies and pick the default in **Admin → Settings**. Toman is always Rial ÷ 10. The shipped rates (notably IRR) are only indicative demo values. Orders snapshot the currency and rate used at checkout while keeping USD amounts for inventory and revenue.
