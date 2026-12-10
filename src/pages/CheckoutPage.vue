@@ -78,7 +78,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useCatalogStore } from '@/stores/catalog';
 import { useFeedback, useRules } from '@/composables/useFeedback';
-import { formatNumber, formatPrice, productName } from '@/utils/format';
+import { activeCurrency, formatNumber, formatPrice, productName } from '@/utils/format';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -124,6 +124,7 @@ async function placeOrder(): Promise<void> {
       paymentMethod: method.value,
       ...(method.value === 'card' ? { card: { ...card } } : {}),
       customerNote: note.value.trim(),
+      currency: activeCurrency.value,
     });
     if (saveAddress.value && auth.user) {
       await auth.updateProfile({ name: auth.user.name, phone: address.value.phone, address: { ...address.value } });

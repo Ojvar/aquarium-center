@@ -50,6 +50,7 @@ import OrderStatusBadge from '@/components/orders/OrderStatusBadge.vue';
 import { ALL_STATUSES } from '@/domain/orderStatus';
 import { useApi } from '@/services';
 import { useFeedback } from '@/composables/useFeedback';
+import { orderCurrency } from '@/domain/currency';
 import { formatDate, formatPrice, formatNumber } from '@/utils/format';
 
 const { t } = useI18n();
@@ -68,7 +69,7 @@ const columns = computed<QTableColumn<Order>[]>(() => [
   { name: 'customer', label: t('admin.orders.customer'), field: 'customerName', align: 'left', sortable: true },
   { name: 'items', label: t('admin.orders.items'), field: (r) => r.lines.reduce((s, l) => s + l.quantity, 0), align: 'center', format: (v: number) => formatNumber(v) },
   { name: 'payment', label: t('checkout.payment'), field: (r) => t('payment.' + r.payment.method) + ' · ' + t('paymentStatus.' + r.payment.status), align: 'left' },
-  { name: 'total', label: t('cart.total'), field: 'total', align: 'right', sortable: true, format: (v: number) => formatPrice(v) },
+  { name: 'total', label: t('cart.total'), field: 'total', align: 'right', sortable: true, format: (v: number, row: Order) => formatPrice(v, orderCurrency(row)) },
   { name: 'status', label: t('admin.orders.status'), field: 'status', align: 'center', sortable: true },
 ]);
 

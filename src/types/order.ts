@@ -1,3 +1,4 @@
+import type { CurrencySnapshot } from '@/domain/currency';
 import type { TankConfig } from './design';
 
 export interface PriceLine {
@@ -68,6 +69,7 @@ export interface Order {
   email: string;
   address: Address;
   lines: OrderLine[];
+  /** All amounts below are in the base currency (USD). */
   subtotal: number;
   discountTotal: number;
   shipping: number;
@@ -78,6 +80,8 @@ export interface Order {
   notes: InternalNote[];
   payment: PaymentInfo;
   customerNote: string;
+  /** Currency and exchange rate the customer was charged in (absent on legacy orders = USD). */
+  currency?: CurrencySnapshot | undefined;
   createdAt: string;
   updatedAt: string;
 }

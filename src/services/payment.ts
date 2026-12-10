@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@/domain/currency';
 import type { PaymentMethodId } from '@/types';
 
 export interface CardDetails {
@@ -9,7 +10,8 @@ export interface CardDetails {
 
 export interface PaymentRequest {
   amount: number;
-  currency: 'USD';
+  /** Amount in the charged currency (already converted and rounded). */
+  currency: CurrencyCode;
   orderNumber: string;
   card?: CardDetails | undefined;
 }

@@ -24,6 +24,7 @@
           <template #prepend><q-icon name="search" /></template>
         </q-input>
         <LanguageSwitcher compact />
+        <CurrencySwitcher />
         <q-btn flat round dense icon="shopping_bag" :to="{ name: 'cart' }" :aria-label="t('cart.title')" data-test="cart-btn">
           <q-badge v-if="cart.count" floating color="primary" rounded data-test="cart-count">{{ formatNumber(cart.count) }}</q-badge>
         </q-btn>
@@ -100,6 +101,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import BrandLogo from '@/components/common/BrandLogo.vue';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue';
+import CurrencySwitcher from '@/components/common/CurrencySwitcher.vue';
 import AccountMenu from '@/components/common/AccountMenu.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';

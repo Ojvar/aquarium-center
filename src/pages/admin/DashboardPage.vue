@@ -44,7 +44,7 @@
                   <q-item-label caption>{{ formatDate(o.createdAt) }}</q-item-label>
                 </q-item-section>
                 <q-item-section side><OrderStatusBadge :status="o.status" /></q-item-section>
-                <q-item-section side class="tabular text-weight-bold text-dark">{{ formatPrice(o.total) }}</q-item-section>
+                <q-item-section side class="tabular text-weight-bold text-dark">{{ formatPrice(o.total, orderCurrency(o)) }}</q-item-section>
               </q-item>
             </q-list>
           </div>
@@ -98,6 +98,7 @@ import type { DashboardStats } from '@/services/api/orders';
 import { ALL_STATUSES } from '@/domain/orderStatus';
 import { useCatalogStore } from '@/stores/catalog';
 import { useFeedback } from '@/composables/useFeedback';
+import { orderCurrency } from '@/domain/currency';
 import { formatDate, formatNumber, formatPrice, productName } from '@/utils/format';
 
 const $q = useQuasar();

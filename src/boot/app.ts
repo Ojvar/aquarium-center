@@ -11,6 +11,7 @@ import { useApi } from '@/services';
 import { useAuthStore } from '@/stores/auth';
 import { useCatalogStore } from '@/stores/catalog';
 import { useWishlistStore } from '@/stores/wishlist';
+import { useCurrencyStore } from '@/stores/currency';
 import { t } from '@/i18n';
 
 /**
@@ -22,6 +23,7 @@ export default defineBoot(async ({ router }) => {
   await api.init();
   const auth = useAuthStore();
   await auth.init();
+  await useCurrencyStore().load();
   await useCatalogStore().load();
   if (auth.isLoggedIn) await useWishlistStore().refresh();
 

@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'orders', name: 'admin-orders', component: () => import('@/pages/admin/OrdersPage.vue'), meta: { titleKey: 'admin.nav.orders' } },
       { path: 'orders/:id', name: 'admin-order', component: () => import('@/pages/admin/OrderDetailPage.vue'), props: true, meta: { titleKey: 'admin.orders.detail' } },
       { path: 'gallery', name: 'admin-gallery', component: () => import('@/pages/admin/GalleryAdminPage.vue'), meta: { titleKey: 'admin.nav.gallery' } },
+      { path: 'settings', name: 'admin-settings', component: () => import('@/pages/admin/SettingsPage.vue'), meta: { titleKey: 'admin.nav.settings' } },
     ],
   },
   {

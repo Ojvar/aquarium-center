@@ -14,6 +14,7 @@
         <q-space />
 
         <LanguageSwitcher compact />
+        <CurrencySwitcher />
         <q-btn flat dense round icon="folder_open" :aria-label="t('account.nav.designs')" @click="ui.designsDialog = true">
           <q-tooltip>{{ t('account.nav.designs') }}</q-tooltip>
         </q-btn>
@@ -106,6 +107,7 @@ import SavedDesignsDialog from '@/components/SavedDesignsDialog.vue';
 import SubmitDesignDialog from '@/components/gallery/SubmitDesignDialog.vue';
 import CompareDialog from '@/components/CompareDialog.vue';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue';
+import CurrencySwitcher from '@/components/common/CurrencySwitcher.vue';
 import { useApi } from '@/services';
 import { decodeDesign } from '@/domain/shareCodec';
 import { useCatalogStore } from '@/stores/catalog';

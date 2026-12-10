@@ -9,7 +9,7 @@
           </div>
           <div class="col-6 col-sm-3"><OrderStatusBadge :status="o.status" /></div>
           <div class="col-6 col-sm-3 text-caption text-muted">{{ t('orders.itemCount', { n: formatNumber(o.lines.reduce((s, l) => s + l.quantity, 0)) }) }}</div>
-          <div class="col-12 col-sm-2 text-weight-bold tabular text-end">{{ formatPrice(o.total) }}</div>
+          <div class="col-12 col-sm-2 text-weight-bold tabular text-end">{{ formatPrice(o.total, orderCurrency(o)) }}</div>
         </div>
       </router-link>
     </div>
@@ -26,6 +26,7 @@ import type { Order } from '@/types';
 import StateView from '@/components/common/StateView.vue';
 import OrderStatusBadge from '@/components/orders/OrderStatusBadge.vue';
 import { useApi } from '@/services';
+import { orderCurrency } from '@/domain/currency';
 import { formatDate, formatNumber, formatPrice } from '@/utils/format';
 
 const { t } = useI18n();

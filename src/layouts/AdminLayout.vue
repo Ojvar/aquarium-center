@@ -6,6 +6,7 @@
         <div class="text-subtitle1 text-weight-bold q-ml-sm ellipsis">{{ title }}</div>
         <q-space />
         <LanguageSwitcher compact />
+        <CurrencySwitcher />
         <q-btn flat no-caps rounded icon="storefront" :label="$q.screen.gt.xs ? t('admin.viewStore') : undefined" :to="{ name: 'home' }" />
         <AccountMenu />
       </q-toolbar>
@@ -41,6 +42,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import BrandLogo from '@/components/common/BrandLogo.vue';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue';
+import CurrencySwitcher from '@/components/common/CurrencySwitcher.vue';
 import AccountMenu from '@/components/common/AccountMenu.vue';
 import { useApi } from '@/services';
 import { formatNumber } from '@/utils/format';
@@ -58,6 +60,7 @@ const nav = [
   { name: 'admin-tags', label: 'admin.nav.tags', icon: 'sell', exact: false },
   { name: 'admin-orders', label: 'admin.nav.orders', icon: 'receipt_long', exact: false },
   { name: 'admin-gallery', label: 'admin.nav.gallery', icon: 'collections', exact: false },
+  { name: 'admin-settings', label: 'admin.nav.settings', icon: 'settings', exact: false },
 ];
 
 const title = computed(() => (route.meta.titleKey ? t(route.meta.titleKey) : t('admin.title')));

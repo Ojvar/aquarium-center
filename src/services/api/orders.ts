@@ -3,11 +3,13 @@ import { applyStock, checkStock, isLowStock } from '@/domain/inventory';
 import { canTransition, countsAsRevenue, customerCanCancel } from '@/domain/orderStatus';
 import { computeTotals, effectivePrice, roundMoney, tankPrice } from '@/domain/pricing';
 import { isEmail, maxLength, validateAddress } from '@/domain/validation';
+import { BASE_CURRENCY, convertFromBase, isCurrencyCode, type CurrencyCode } from '@/domain/currency';
 import { createId, createOrderNumber } from '@/utils/id';
 import type { CardDetails } from '../payment';
 import { PAYMENT_PROVIDERS, validateCard } from '../payment';
 import type { ApiContext } from './context';
 import { ApiError } from './errors';
+import { readCurrencySettings } from './settings';
 
 export interface PlaceOrderInput {
   lines: CartLine[];
@@ -16,6 +18,8 @@ export interface PlaceOrderInput {
   paymentMethod: PaymentMethodId;
   card?: CardDetails | undefined;
   customerNote: string;
+  /** Display currency chosen by the customer; the rate is taken from server-side settings. Defaults to USD. */
+  currency?: CurrencyCode | undefined;
 }
 
 export interface OrderQuery {
@@ -125,14 +129,18 @@ export function createOrdersApi(ctx: ApiContext) {
         if (!input.card) errors['card.number'] = 'validation.required';
         else for (const [k, v] of Object.entries(validateCard(input.card, ctx.now()))) errors['card.' + k] = v;
       }
+      const settings = readCurrencySettings(ctx);
+      const code = input.currency ?? BASE_CURRENCY;
+      if (!isCurrencyCode(code) || !settings.enabled.includes(code)) errors.currency = 'validation.currencyEnabled';
       if (Object.keys(errors).length) throw new ApiError('validation', errors);
+      const currency = { code, rate: settings.rates[code] };
 
       const lines = resolveLines(input.lines, lookup);
       const issues = checkStock(lines, lookup);
       if (issues.length) throw new ApiError('out_of_stock', {}, issues);
       const totals = computeTotals(lines);
       const number = createOrderNumber();
-      const result = await provider.pay({ amount: totals.total, currency: 'USD', orderNumber: number, card: input.card });
+      const result = await provider.pay({ amount: convertFromBase(totals.total, currency.code, currency.rate), currency: currency.code, orderNumber: number, card: input.card });
       if (result.status === 'declined') throw new ApiError('payment_failed');
 
       // Re-check and commit stock atomically (single-threaded in the browser).
@@ -158,6 +166,7 @@ export function createOrdersApi(ctx: ApiContext) {
         notes: [],
         payment: { method: input.paymentMethod, status: result.status === 'paid' ? 'paid' : 'pending', reference: result.reference },
         customerNote: input.customerNote.trim(),
+        currency,
         createdAt: at,
         updatedAt: at,
       };

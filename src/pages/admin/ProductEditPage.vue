@@ -33,7 +33,7 @@
           <section class="aq-card q-pa-lg">
             <div class="section-h">{{ t('admin.products.pricing') }}</div>
             <div class="row q-col-gutter-md">
-              <q-input v-model.number="form.price" class="col-12 col-sm-4" outlined type="number" step="0.01" min="0" :label="t('admin.products.price')" :rules="[(v: number) => (v >= 0 && v <= 100000) || t('validation.range')]" :error="!!errors.price" :error-message="errors.price" data-test="product-price" />
+              <q-input v-model.number="form.price" class="col-12 col-sm-4" outlined type="number" step="0.01" min="0" :label="t('admin.products.price')" :hint="t('admin.products.priceHint')" :rules="[(v: number) => (v >= 0 && v <= 100000) || t('validation.range')]" :error="!!errors.price" :error-message="errors.price" data-test="product-price" />
               <q-input v-model.number="form.discountPercent" class="col-12 col-sm-4" outlined type="number" min="0" max="90" suffix="%" :label="t('admin.products.discount')" :rules="[(v: number) => (Number.isInteger(v) && v >= 0 && v <= 90) || t('validation.range')]" data-test="product-discount" />
               <q-input v-model.number="form.stock" class="col-12 col-sm-4" outlined type="number" min="0" :label="t('admin.products.stock')" :rules="[(v: number) => (Number.isInteger(v) && v >= 0) || t('validation.integer')]" data-test="product-stock" />
             </div>

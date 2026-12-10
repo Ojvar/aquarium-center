@@ -6,6 +6,7 @@ import { createOrdersApi } from './orders';
 import { createDesignsApi } from './designs';
 import { createGalleryApi } from './gallery';
 import { createWishlistApi } from './wishlist';
+import { createSettingsApi, CURRENCY_META_KEY } from './settings';
 import { seedDatabase, SEED_VERSION } from '../seed';
 
 /**
@@ -44,6 +45,7 @@ export function createApi(storage: KeyValueStorage, now?: () => Date) {
     designs: rejecting(createDesignsApi(ctx)),
     gallery: rejecting(createGalleryApi(ctx)),
     wishlist: rejecting(createWishlistApi(ctx)),
+    settings: rejecting(createSettingsApi(ctx)),
     /** Seeds demo data on first run (or after a version bump). */
     async init(): Promise<void> {
       if (db.getMeta<string | null>('seedVersion', null) !== SEED_VERSION) {
@@ -54,6 +56,7 @@ export function createApi(storage: KeyValueStorage, now?: () => Date) {
     /** Admin: restore the demo dataset. */
     async resetDemo(): Promise<void> {
       ctx.requireAdmin();
+      db.storage.removeItem('aquarium:meta:' + CURRENCY_META_KEY);
       db.clearAll();
       await seedDatabase(db, ctx.now());
     },
